@@ -37,7 +37,7 @@ The raw dataset (`NY-House-Dataset.csv`) contains 4,801 rows and 17 columns. [`s
 4. **Outlier Filtering**: Applies a `3 * IQR` fence followed by a `|z| <= 3.0` filter across `PRICE`, `BEDS`, `BATH`, and `PROPERTYSQFT` to prevent extreme placeholder values in the raw data from skewing the dataset. This removes 710 outlier rows, leaving **3,872** listings (median price **$710,000**).
 5. **Leakage-Free Imputation**: Fits `SimpleImputer(strategy="median")` exclusively on the 80% training split (and inside each CV fold via a scikit-learn `Pipeline`).
 
-## Model Performance (Errors & Accuracy)
+## Model Evaluation (Regression Metrics)
 
 Evaluated on an 80/20 holdout split (`random_state=42`, 3,872 cleaned listings) and 5-fold cross-validation in [`src/train.py`](src/train.py):
 
@@ -71,7 +71,7 @@ Location (`LATITUDE` + `LONGITUDE`) accounts for ~48.6% of total split importanc
 ### Setup & Run
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/dv404/Real_Estate_Price_Prediction.git
 cd Real_Estate_Price_Prediction
 
 # 1. Create virtual environment and install dependencies
@@ -80,15 +80,18 @@ make setup
 # 2. Clean data, train models, and save artifacts to models/
 make train
 
-# 3. Run the smoke test
+# 3. Run the sample prediction smoke test
 make test
 
 # 4. Launch the Streamlit dashboard (http://localhost:8501)
 make app
 
-# 5. (Optional) Launch the FastAPI server (http://localhost:8000/docs)
+# 5. (Optional) In a second terminal, from the project root,
+# launch the FastAPI server (http://localhost:8000/docs)
 make api
 ```
+
+`make test` runs a single inference example; it is not a unit or integration test suite. The model and imputer are generated locally and must exist before inference. If prediction returns `503`, run `make train` first.
 
 ## API Reference
 
@@ -108,6 +111,16 @@ Example request:
   "propertysqft": 1400
 }
 ```
+
+To exercise the running API from a terminal:
+
+```bash
+curl -sS -X POST http://localhost:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"latitude":40.761255,"longitude":-73.9744834,"beds":2,"bath":2,"propertysqft":1400}'
+```
+
+`GET /health` should report `model_loaded: true` after training. Invalid inputs (for example, a zero square footage) return HTTP 422.
 
 Example response:
 
@@ -129,4 +142,6 @@ Example response:
 
 - Categorical signals such as `TYPE` (Condo, Co-op, Townhouse, House) and `SUBLOCALITY` are currently dropped, limiting accuracy across different ownership structures (e.g., co-ops vs. condos).
 - Many raw `PROPERTYSQFT` entries share a default imputed value (`2184.21`), reducing square-footage signal relative to `BATH` and coordinates.
+- Outlier thresholds, including those for the target `PRICE`, are calculated on the full dataset before the train/test split. The reported metrics therefore describe the filtered dataset, not a strictly independent evaluation on all raw listings. For a stricter estimate, fit data-dependent filters on the training set only and evaluate on an untouched holdout.
+- Dependency versions are not pinned; exact model outputs may vary between environments.
 - No automated unit/integration test suite or Docker setup yet.
