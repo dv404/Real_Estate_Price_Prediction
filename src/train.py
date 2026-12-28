@@ -21,7 +21,10 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 
-from data_preprocessing import load_raw_data, clean_data, get_features_target, FEATURE_COLUMNS
+if __package__:
+    from .data_preprocessing import load_raw_data, clean_data, get_features_target, FEATURE_COLUMNS
+else:
+    from data_preprocessing import load_raw_data, clean_data, get_features_target, FEATURE_COLUMNS
 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 MODELS_DIR.mkdir(exist_ok=True)

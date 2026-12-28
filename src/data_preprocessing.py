@@ -68,7 +68,7 @@ def remove_outliers_zscore(
         if iqr > 0:
             lower = q1 - iqr_multiplier * iqr
             upper = q3 + iqr_multiplier * iqr
-            mask &= (df[col] >= lower) & (df[col] <= upper)
+            mask &= df[col].isna() | ((df[col] >= lower) & (df[col] <= upper))
 
     filtered = df[mask]
     z_mask = pd.Series(True, index=filtered.index)
@@ -78,7 +78,7 @@ def remove_outliers_zscore(
         if std == 0 or pd.isna(std):
             continue
         z = (filtered[col] - mean) / std
-        z_mask &= z.abs() <= threshold
+        z_mask &= filtered[col].isna() | (z.abs() <= threshold)
 
     before = len(df)
     df = filtered[z_mask].reset_index(drop=True)
@@ -92,9 +92,9 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     Full cleaning pipeline:
       1. Remove duplicates
       2. Drop non-predictive text columns
-      3. Fix BATH (fill NaN → 0, cast to int)
-      4. Remove outliers (Z-score)
-      5. Drop rows where target or features are still NaN
+      3. Fix BATH (fill NaN → 0, cast to int; exception to feature imputation below)
+      4. Remove outliers (IQR + Z-score), preserving remaining NaN values for imputation
+      5. Drop rows where target is NaN (features still missing after step 3 are left for the imputer)
     """
     df = remove_duplicates(df)
 

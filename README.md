@@ -144,4 +144,4 @@ Example response:
 - Many raw `PROPERTYSQFT` entries share a default imputed value (`2184.21`), reducing square-footage signal relative to `BATH` and coordinates.
 - Outlier thresholds, including those for the target `PRICE`, are calculated on the full dataset before the train/test split. The reported metrics therefore describe the filtered dataset, not a strictly independent evaluation on all raw listings. For a stricter estimate, fit data-dependent filters on the training set only and evaluate on an untouched holdout.
 - Dependency versions are not pinned; exact model outputs may vary between environments.
-- No automated unit/integration test suite or Docker setup yet.
+- Focused preprocessing unit tests are included; no integration suite or Docker setup yet.
