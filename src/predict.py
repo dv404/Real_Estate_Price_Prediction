@@ -28,8 +28,12 @@ def _load_artifacts():
             raise FileNotFoundError(
                 "Model artifacts not found. Run `python src/train.py` first."
             )
-        _model   = joblib.load(MODEL_PATH)
-        _imputer = joblib.load(IMPUTER_PATH)
+        # Publish the cache only after both reads succeed. A failed
+        # imputer load must leave the model unset so the next call retries.
+        model = joblib.load(MODEL_PATH)
+        imputer = joblib.load(IMPUTER_PATH)
+        _imputer = imputer
+        _model = model
 
 
 def get_model():
